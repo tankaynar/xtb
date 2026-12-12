@@ -2,7 +2,7 @@
 # Copies the licence files of xtb and of every subproject linked into it (meson's wraps, which
 # the build fetched into subprojects/) to <dir>/<project>/.
 #
-#     molion/licences.sh <dir>
+#     bundle/licences.sh <dir>
 set -euo pipefail
 
 out="$1"

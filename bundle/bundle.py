@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turns a conda-forge environment with xtb installed in it into a folder that runs on its own.
 
-    python molion/bundle.py --prefix <conda env> --out <dir>
+    python bundle/bundle.py --prefix <conda env> --out <dir>
 
 xtb built with conda-forge's gfortran links to shared libraries in the environment (OpenBLAS,
 libgfortran, the OpenMP runtime...). This copies xtb, its parameter files and every library it
@@ -16,7 +16,7 @@ installed:
 
 It also copies the licence files of every conda package a copied file came from. The libraries
 kept in xtb/lib (not a lib/ shared with other programs) mean this xtb never replaces another
-program's copy of libgfortran or OpenBLAS. Run by .github/workflows/molion-build.yml (Windows
+program's copy of libgfortran or OpenBLAS. Run by .github/workflows/bundle-build.yml (Windows
 is bundled there, from MSYS2). Standard library only, plus patchelf on Linux.
 """
 

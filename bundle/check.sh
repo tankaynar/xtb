@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Checks a bundled xtb on its own: its version, a water single point, and the two geometries on
 # which xtb 6.7.1's `--esp` aborts at random (IF5, XeF6), each run ten times as a single point
-# and as Molion's optimisation. Any crash fails the check.
+# and as the optimisation the shipping application runs. Any crash fails the check.
 #
-#     molion/check.sh <path to xtb/bin/xtb or xtb.exe>
+#     bundle/check.sh <path to xtb/bin/xtb or xtb.exe>
 set -euo pipefail
 
 xtb="$1"
@@ -18,7 +18,7 @@ printf '3\nwater\nO 0 0 0.1173\nH 0 0.7572 -0.4692\nH 0 -0.7572 -0.4692\n' > wat
 mkdir water && (cd water && "$xtb" ../water.xyz --gfn 2 > output.log)
 energy=$(grep 'TOTAL ENERGY' water/output.log | awk '{print $4}')
 echo "water: $energy Eh"
-# GFN2-xTB's water near its minimum, as Molion's own test expects
+# GFN2-xTB's water near its minimum, as the application's own test expects
 awk -v energy="$energy" 'BEGIN { exit !((energy + 5.0702) ^ 2 < 4e-6) }' || { echo 'water energy is off'; exit 1; }
 
 cat > if5.xyz <<'EOF'

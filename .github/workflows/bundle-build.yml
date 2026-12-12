@@ -1,22 +1,22 @@
-# Builds this branch's xtb for Molion on macOS arm64, Linux x64 and Windows x64, each into one
-# folder that runs on its own (xtb/{bin,share,lib,licenses}), and publishes them as the assets
-# of a release, with the source they were built from.
+# Builds this branch's xtb on macOS arm64, Linux x64 and Windows x64, each into one folder that
+# runs on its own (xtb/{bin,share,lib,licenses}) for an application to bundle, and publishes
+# them as the assets of a release, with the source they were built from.
 #
-# The xtb sources are upstream's, unchanged (see molion/README.md); the libraries xtb's meson
+# The xtb sources are upstream's, unchanged (see bundle/README.md); the libraries xtb's meson
 # wraps pin (tblite, dftd4, mctc-lib, multicharge, CPCM-X, ...) are built from those pins and
-# linked in statically. macOS and Linux use conda-forge's gfortran and OpenBLAS, as Molion's
-# earlier builds did (Linux: glibc 2.17 or newer); Windows uses MSYS2's UCRT64 gfortran. Each
-# bundle is checked on its own (molion/check.sh): a water single point, and IF5 and XeF6, on
+# linked in statically. macOS and Linux use conda-forge's gfortran and OpenBLAS, as this
+# branch's first builds did (Linux: glibc 2.17 or newer); Windows uses MSYS2's UCRT64 gfortran.
+# Each bundle is checked on its own (bundle/check.sh): a water single point, and IF5 and XeF6, on
 # which 6.7.1's `--esp` aborts at random, ten runs each.
 #
-# A push of a tag `molion-*` builds and makes that tag's release; a push to the branch only
+# A push of a tag `bundle-*` builds and makes that tag's release; a push to the branch only
 # builds.
-name: Molion build
+name: Bundle build
 
 on:
   push:
-    branches: [molion]
-    tags: ['molion-*']
+    branches: [bundle]
+    tags: ['bundle-*']
 
 permissions:
   contents: read
@@ -54,7 +54,7 @@ jobs:
         shell: bash -el {0}
         run: |
           meson setup _build --prefix="$CONDA_PREFIX" --libdir=lib --buildtype=release \
-            --warnlevel=0 -Ddefault_library=static -Dbuild_name=molion -Dlapack=netlib
+            --warnlevel=0 -Ddefault_library=static -Dbuild_name=bundle -Dlapack=netlib
           meson compile -C _build
           meson install -C _build --no-rebuild
 
@@ -67,12 +67,12 @@ jobs:
       - name: Bundle
         shell: bash -el {0}
         run: |
-          python molion/bundle.py --prefix "$CONDA_PREFIX" --out dist
-          bash molion/licences.sh dist/xtb/licenses
+          python bundle/bundle.py --prefix "$CONDA_PREFIX" --out dist
+          bash bundle/licences.sh dist/xtb/licenses
           git rev-parse HEAD > dist/xtb/COMMIT.txt
 
       - name: Runs from the bundle alone
-        run: env -i HOME="$HOME" PATH=/usr/bin:/bin bash molion/check.sh "$PWD/dist/xtb/bin/xtb"
+        run: env -i HOME="$HOME" PATH=/usr/bin:/bin bash bundle/check.sh "$PWD/dist/xtb/bin/xtb"
 
       - name: Package
         run: |
@@ -81,7 +81,7 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then
             needed=$(objdump -T dist/xtb/bin/xtb dist/xtb/lib/* | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)
             echo "glibc needed: $needed"
-            # Molion's Linux package runs on glibc 2.17 or newer
+            # The Linux package that ships it runs on glibc 2.17 or newer
             test "$(printf '%s\nGLIBC_2.17\n' "$needed" | sort -V | tail -1)" = GLIBC_2.17
           fi
           du -sh dist/xtb xtb-${{ matrix.platform }}.zip
@@ -131,7 +131,7 @@ jobs:
       - name: Build
         run: |
           meson setup _build --prefix="$PWD/stage" --buildtype=release --warnlevel=0 \
-            -Ddefault_library=static -Dbuild_name=molion -Dlapack=netlib \
+            -Ddefault_library=static -Dbuild_name=bundle -Dlapack=netlib \
             -Dfortran_link_args=-Wl,--stack=16777216 -Dc_link_args=-Wl,--stack=16777216
           meson compile -C _build
           meson install -C _build --no-rebuild
@@ -149,12 +149,12 @@ jobs:
           cp -r stage/share/xtb dist/xtb/share/
           ldd dist/xtb/bin/xtb.exe | awk '/ucrt64/ {print $3}' | sort -u | xargs -r -I{} cp {} dist/xtb/bin/
           ls dist/xtb/bin
-          bash molion/licences.sh dist/xtb/licenses
+          bash bundle/licences.sh dist/xtb/licenses
           git rev-parse HEAD > dist/xtb/COMMIT.txt
 
       # Only Windows's own folders on PATH, so a DLL left behind fails here
       - name: Runs from the bundle alone
-        run: PATH=/usr/bin:/c/Windows/System32:/c/Windows bash molion/check.sh "$PWD/dist/xtb/bin/xtb.exe"
+        run: PATH=/usr/bin:/c/Windows/System32:/c/Windows bash bundle/check.sh "$PWD/dist/xtb/bin/xtb.exe"
 
       - name: Package
         run: |
@@ -171,7 +171,7 @@ jobs:
             xtb-*.sha256
 
   release:
-    if: startsWith(github.ref, 'refs/tags/molion-')
+    if: startsWith(github.ref, 'refs/tags/bundle-')
     needs: [unix, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -186,5 +186,5 @@ jobs:
         run: |
           ls -l
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "xtb built for Molion from upstream commit $(echo "$GITHUB_REF_NAME" | sed 's/^molion-//'), unchanged; see molion/README.md on this tag. xtb-source.tar.xz is the source of every build here, its subprojects included." \
+            --notes "xtb built from upstream commit $(echo "$GITHUB_REF_NAME" | sed 's/^bundle-//'), unchanged; see bundle/README.md on this tag. xtb-source.tar.xz is the source of every build here, its subprojects included." \
             xtb-*.zip xtb-*.sha256 xtb-source.tar.xz
